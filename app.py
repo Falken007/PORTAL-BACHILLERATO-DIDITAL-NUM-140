@@ -18,7 +18,7 @@ st.markdown(
 
 # 1. Cargar bases de datos
 @st.cache_data
-def cargar_datos():
+def leer_csv_seguro():
   df_alumnos = (
       pd.read_csv("alumnos.csv", dtype={"NIA": str})
       if os.path.exists("alumnos.csv")
