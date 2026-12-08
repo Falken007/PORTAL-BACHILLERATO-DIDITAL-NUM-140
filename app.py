@@ -1,7 +1,7 @@
-﻿import io
+import io
 import os
 import zipfile
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 import pandas as pd
 import streamlit as st
 
@@ -45,6 +45,7 @@ def cargar_datos():
   return df_alumnos, df_calif
 
 
+# 2. Generar credencial calibrada para 1632 x 2586 px
 def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   nombre = str(alumno_row["Nombre"]).strip()
   grado = str(alumno_row["Grado"]).strip()
@@ -56,31 +57,41 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   draw = ImageDraw.Draw(base_img)
 
   try:
-    font_nombre = ImageFont.truetype("arial.ttf", 40)
-    font_datos = ImageFont.truetype("arial.ttf", 35)
-    font_grado = ImageFont.truetype("arial.ttf", 70)
+    font_grado = ImageFont.truetype("arial.ttf", 130)
+    font_nombre = ImageFont.truetype("arial.ttf", 56)
+    font_datos = ImageFont.truetype("arial.ttf", 52)
   except Exception:
+    font_grado = ImageFont.load_default()
     font_nombre = ImageFont.load_default()
     font_datos = ImageFont.load_default()
-    font_grado = ImageFont.load_default()
 
-  # Coordenadas ajustables según la resolución real de tu plantilla
-  pos_grado = (150, 100)
-  pos_nombre = (350, 650)
-  pos_curp = (300, 1350)
-  pos_nia = (300, 1480)
-  pos_foto = (380, 780)
+  # Coordenadas calibradas para 1632 x 2586
+  pos_grado = (70, 145)
+  pos_nombre = (816, 1025)
+  pos_curp = (435, 2075)
+  pos_nia = (435, 2300)
+  pos_foto = (400, 1150)
+  tam_foto = 830
 
-  draw.text(pos_grado, grado, fill="white", font=font_grado)
-  draw.text(pos_nombre, nombre, fill="black", font=font_nombre, anchor="mm")
-  draw.text(pos_curp, curp, fill="black", font=font_datos)
-  draw.text(pos_nia, nia, fill="black", font=font_datos)
-
+  # Insertar fotografía con recorte circular limpio
   ruta_foto = os.path.join("fotos", foto_filename)
   if foto_filename and os.path.exists(ruta_foto):
     foto_alumno = Image.open(ruta_foto).convert("RGB")
-    foto_alumno = foto_alumno.resize((350, 350))
-    base_img.paste(foto_alumno, pos_foto)
+    foto_cuadrada = ImageOps.fit(
+        foto_alumno, (tam_foto, tam_foto), method=Image.Resampling.LANCZOS
+    )
+
+    mascara = Image.new("L", (tam_foto, tam_foto), 0)
+    draw_mask = ImageDraw.Draw(mascara)
+    draw_mask.ellipse((0, 0, tam_foto, tam_foto), fill=255)
+
+    base_img.paste(foto_cuadrada, pos_foto, mascara)
+
+  # Escribir datos en la credencial
+  draw.text(pos_grado, grado, fill="white", font=font_grado)
+  draw.text(pos_nombre, nombre, fill="#111827", font=font_nombre, anchor="mm")
+  draw.text(pos_curp, curp, fill="#111827", font=font_datos)
+  draw.text(pos_nia, nia, fill="#111827", font=font_datos)
 
   return base_img
 
