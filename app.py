@@ -108,13 +108,13 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   draw = ImageDraw.Draw(base_img)
 
   # Tamaños generosos para lienzo de 1632 x 2586 px
-  font_grado = cargar_fuente(120, bold=True)
+  font_grado = cargar_fuente(90, bold=True)
   font_nombre = cargar_fuente(68, bold=True)
   font_datos = cargar_fuente(62, bold=True)
 
   # Coordenadas calibradas para 1632 x 2586
-  pos_grado = (35, 260)
-  pos_nombre = (890, 850)
+  pos_grado = (35, 150)
+  pos_nombre = (950, 850)
   pos_curp = (640, 2070)
   pos_nia = (560, 2270)
   pos_foto = (505, 1065)
