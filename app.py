@@ -135,7 +135,7 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   pos_grado = (35, 150)
   pos_nombre = (900, 880)
   pos_curp = (640, 2070)
-  pos_nia = (560, 2300)
+  pos_nia = (560, 2280)
   pos_foto = (505, 1065)
   tam_foto = 810
 
