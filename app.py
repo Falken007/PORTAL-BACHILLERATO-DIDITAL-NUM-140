@@ -70,7 +70,7 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   pos_nombre = (816, 1025)
   pos_curp = (435, 2075)
   pos_nia = (435, 2300)
-  pos_foto = (400, 1150)
+  pos_foto = (500, 1060)
   tam_foto = 830
 
   # Insertar fotografía con recorte circular limpio
