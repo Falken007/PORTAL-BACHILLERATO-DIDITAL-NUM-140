@@ -66,12 +66,12 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
     font_datos = ImageFont.load_default()
 
   # Coordenadas calibradas para 1632 x 2586
-  pos_grado = (70, 145)
-  pos_nombre = (816, 1025)
-  pos_curp = (435, 2075)
-  pos_nia = (435, 2300)
+  pos_grado = (35, 260)
+  pos_nombre = (350, 950)
+  pos_curp = (640, 2130)
+  pos_nia = (560, 2350)
   pos_foto = (500, 1060)
-  tam_foto = 830
+  tam_foto = 810
 
   # Insertar fotografía con recorte circular limpio
   ruta_foto = os.path.join("fotos", foto_filename)
