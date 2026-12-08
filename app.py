@@ -114,7 +114,7 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
 
   # Coordenadas calibradas para 1632 x 2586
   pos_grado = (35, 150)
-  pos_nombre = (850, 950)
+  pos_nombre = (820, 950)
   pos_curp = (640, 2070)
   pos_nia = (560, 2270)
   pos_foto = (505, 1065)
