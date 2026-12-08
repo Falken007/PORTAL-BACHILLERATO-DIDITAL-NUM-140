@@ -31,6 +31,57 @@ def leer_csv_seguro(ruta):
   return pd.read_csv(ruta, dtype=str, encoding="utf-8", errors="replace")
 
 
+def cargar_fuente(tamano, bold=True):
+  # 1. Fuentes locales opcionales en la carpeta del proyecto
+  candidatos_locales = (
+      [
+          "fuente_bold.ttf",
+          "DejaVuSans-Bold.ttf",
+          "Roboto-Bold.ttf",
+          "arialbd.ttf",
+          "arial.ttf",
+      ]
+      if bold
+      else [
+          "fuente.ttf",
+          "DejaVuSans.ttf",
+          "Roboto-Regular.ttf",
+          "arial.ttf",
+      ]
+  )
+
+  # 2. Rutas habituales en Linux (Streamlit Cloud) y Windows
+  candidatos_sistema = (
+      [
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+          "C:/Windows/Fonts/arialbd.ttf",
+          "C:/Windows/Fonts/calibrib.ttf",
+          "C:/Windows/Fonts/arial.ttf",
+      ]
+      if bold
+      else [
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+          "C:/Windows/Fonts/arial.ttf",
+          "C:/Windows/Fonts/calibri.ttf",
+      ]
+  )
+
+  for ruta in candidatos_locales + candidatos_sistema:
+    if os.path.exists(ruta):
+      try:
+        return ImageFont.truetype(ruta, tamano)
+      except Exception:
+        continue
+
+  # Fallback garantizado con tamaño en píxeles (Pillow >= 10.1)
+  try:
+    return ImageFont.load_default(size=tamano)
+  except TypeError:
+    return ImageFont.load_default()
+
+
 # 1. Cargar bases de datos
 @st.cache_data
 def cargar_datos():
@@ -56,22 +107,18 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   base_img = Image.open(plantilla_path).convert("RGB")
   draw = ImageDraw.Draw(base_img)
 
-  try:
-    font_grado = ImageFont.truetype(".ttf", 130)
-    font_nombre = ImageFont.truetype("arial.ttf", 56)
-    font_datos = ImageFont.truetype("arial.ttf", 52)
-  except Exception:
-    font_grado = ImageFont.load_default()
-    font_nombre = ImageFont.load_default()
-    font_datos = ImageFont.load_default()
+  # Tamaños generosos para lienzo de 1632 x 2586 px
+  font_grado = cargar_fuente(155, bold=True)
+  font_nombre = cargar_fuente(68, bold=True)
+  font_datos = cargar_fuente(62, bold=True)
 
   # Coordenadas calibradas para 1632 x 2586
-  pos_grado = (35, 260)
-  pos_nombre = (400, 950)
-  pos_curp = (640, 2130)
-  pos_nia = (560, 2350)
-  pos_foto = (505, 1065)
-  tam_foto = 810
+  pos_grado = (70, 140)
+  pos_nombre = (816, 1025)
+  pos_curp = (435, 2070)
+  pos_nia = (435, 2295)
+  pos_foto = (400, 1150)
+  tam_foto = 830
 
   # Insertar fotografía con recorte circular limpio
   ruta_foto = os.path.join("fotos", foto_filename)
@@ -145,7 +192,7 @@ if df_alumnos is not None:
             )
 
             img_buffer = io.BytesIO()
-            credencial_img.save(img_buffer, format="JPEG")
+            credencial_img.save(img_buffer, format="JPEG", quality=95)
 
             st.download_button(
                 label="📥 Descargar mi credencial",
@@ -226,7 +273,7 @@ if df_alumnos is not None:
               credencial_img = generar_credencial(row, plantilla_path)
 
               img_bytes = io.BytesIO()
-              credencial_img.save(img_bytes, format="JPEG")
+              credencial_img.save(img_bytes, format="JPEG", quality=95)
               zip_file.writestr(f"credencial_{nia}.jpg", img_bytes.getvalue())
 
               barra_progresso.progress((index + 1) / total_alumnos)
