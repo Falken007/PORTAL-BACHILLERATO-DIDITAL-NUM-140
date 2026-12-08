@@ -57,7 +57,7 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   draw = ImageDraw.Draw(base_img)
 
   try:
-    font_grado = ImageFont.truetype("arial.ttf", 130)
+    font_grado = ImageFont.truetype(".ttf", 130)
     font_nombre = ImageFont.truetype("arial.ttf", 56)
     font_datos = ImageFont.truetype("arial.ttf", 52)
   except Exception:
@@ -67,10 +67,10 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
 
   # Coordenadas calibradas para 1632 x 2586
   pos_grado = (35, 260)
-  pos_nombre = (350, 950)
+  pos_nombre = (400, 950)
   pos_curp = (640, 2130)
   pos_nia = (560, 2350)
-  pos_foto = (500, 1060)
+  pos_foto = (505, 1065)
   tam_foto = 810
 
   # Insertar fotografía con recorte circular limpio
