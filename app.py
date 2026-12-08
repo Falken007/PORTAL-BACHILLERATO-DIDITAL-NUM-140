@@ -1,5 +1,6 @@
-import io
+﻿import io
 import os
+import unicodedata
 import zipfile
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import pandas as pd
@@ -14,6 +15,11 @@ st.title("Portal Escolar Digital")
 st.markdown("### Bachillerato Digital Núm. 140 (Santa Cruz Alpuyeca)")
 
 
+def normalizar_texto(valor):
+  texto = "" if valor is None else str(valor)
+  return unicodedata.normalize("NFC", texto).strip()
+
+
 def leer_csv_seguro(ruta):
   for enc in ("utf-8-sig", "latin-1", "cp1252"):
     try:
@@ -23,12 +29,25 @@ def leer_csv_seguro(ruta):
             df[col]
             .fillna("")
             .astype(str)
-            .apply(lambda x: x.encode("utf-8", errors="replace").decode("utf-8"))
+            .apply(
+                lambda x: normalizar_texto(
+                    x.encode("utf-8", errors="replace").decode("utf-8")
+                )
+            )
         )
       return df
     except UnicodeDecodeError:
       continue
   return pd.read_csv(ruta, dtype=str, encoding="utf-8", errors="replace")
+
+
+def fuente_soporta_enie(fuente):
+  try:
+    mask_n = fuente.getmask("N")
+    mask_enie = fuente.getmask("Ñ")
+    return mask_enie.size > (0, 0) and mask_enie.size != mask_n.size
+  except Exception:
+    return True
 
 
 def cargar_fuente(tamano, bold=True):
@@ -69,7 +88,9 @@ def cargar_fuente(tamano, bold=True):
   for ruta in candidatos_locales + candidatos_sistema:
     if os.path.exists(ruta):
       try:
-        return ImageFont.truetype(ruta, tamano)
+        fuente = ImageFont.truetype(ruta, tamano)
+        if fuente_soporta_enie(fuente):
+          return fuente
       except Exception:
         continue
 
@@ -82,7 +103,7 @@ def cargar_fuente(tamano, bold=True):
 def ajustar_fuente_en_sector(
     draw, texto, ancho_max, tam_max=68, tam_min=34, bold=True
 ):
-  texto_limpio = str(texto).strip()
+  texto_limpio = normalizar_texto(texto)
   for tam in range(tam_max, tam_min - 1, -2):
     fuente = cargar_fuente(tam, bold=bold)
     bbox = draw.textbbox((0, 0), texto_limpio, font=fuente)
@@ -108,16 +129,16 @@ def cargar_datos():
 
 # 2. Generar credencial calibrada para 1632 x 2586 px
 def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
-  nombre = str(alumno_row["Nombre"]).strip()
-  grado = str(alumno_row["Grado"]).strip()
-  curp = str(alumno_row["CURP"]).strip()
-  nia = str(alumno_row["NIA"]).strip()
-  foto_filename = str(alumno_row["Foto"]).strip()
+  nombre = normalizar_texto(alumno_row["Nombre"])
+  grado = normalizar_texto(alumno_row["Grado"])
+  curp = normalizar_texto(alumno_row["CURP"])
+  nia = normalizar_texto(alumno_row["NIA"])
+  foto_filename = normalizar_texto(alumno_row["Foto"])
 
   base_img = Image.open(plantilla_path).convert("RGB")
   draw = ImageDraw.Draw(base_img)
 
-  font_grado = cargar_fuente(100, bold=True)
+  font_grado = cargar_fuente(155, bold=True)
   font_datos = cargar_fuente(62, bold=True)
 
   # Ancho máximo del sector del nombre: 1120 px
@@ -132,12 +153,12 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   )
 
   # Coordenadas calibradas para 1632 x 2586
-  pos_grado = (35, 150)
-  pos_nombre = (900, 880)
-  pos_curp = (640, 2070)
-  pos_nia = (560, 2280)
-  pos_foto = (505, 1065)
-  tam_foto = 810
+  pos_grado = (70, 140)
+  pos_nombre = (816, 1025)
+  pos_curp = (435, 2070)
+  pos_nia = (435, 2295)
+  pos_foto = (400, 1150)
+  tam_foto = 830
 
   # Insertar fotografía con recorte circular limpio
   ruta_foto = os.path.join("fotos", foto_filename)
@@ -176,7 +197,8 @@ if df_alumnos is not None:
     nia_ingresado = st.sidebar.text_input("Ingresa tu número de NIA")
 
     if nia_ingresado:
-      alumno = df_alumnos[df_alumnos["NIA"].str.strip() == nia_ingresado.strip()]
+      nia_limpio = normalizar_texto(nia_ingresado)
+      alumno = df_alumnos[df_alumnos["NIA"].str.strip() == nia_limpio]
 
       if not alumno.empty:
         fila_alumno = alumno.iloc[0]
@@ -228,15 +250,13 @@ if df_alumnos is not None:
           st.write(f"**Alumno:** {nombre} | **Grado:** {grado}")
 
           if df_calif is not None:
-            calif_alumno = df_calif[
-                df_calif["NIA"].str.strip() == nia_ingresado.strip()
-            ]
+            calif_alumno = df_calif[df_calif["NIA"].str.strip() == nia_limpio]
 
             if not calif_alumno.empty:
               tabla_mostrar = calif_alumno.drop(columns=["NIA"])
               st.dataframe(tabla_mostrar, use_container_width=True)
 
-              csv_boleta = tabla_mostrar.to_csv(index=False).encode("utf-8")
+              csv_boleta = tabla_mostrar.to_csv(index=False).encode("utf-8-sig")
               st.download_button(
                   label="📥 Descargar boleta en formato CSV",
                   data=csv_boleta,
@@ -288,7 +308,7 @@ if df_alumnos is not None:
             total_alumnos = len(df_alumnos)
 
             for index, row in df_alumnos.iterrows():
-              nia = str(row["NIA"]).strip()
+              nia = normalizar_texto(row["NIA"])
               credencial_img = generar_credencial(row, plantilla_path)
 
               img_bytes = io.BytesIO()
