@@ -32,7 +32,6 @@ def leer_csv_seguro(ruta):
 
 
 def cargar_fuente(tamano, bold=True):
-  # 1. Fuentes locales opcionales en la carpeta del proyecto
   candidatos_locales = (
       [
           "fuente_bold.ttf",
@@ -50,7 +49,6 @@ def cargar_fuente(tamano, bold=True):
       ]
   )
 
-  # 2. Rutas habituales en Linux (Streamlit Cloud) y Windows
   candidatos_sistema = (
       [
           "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -75,11 +73,23 @@ def cargar_fuente(tamano, bold=True):
       except Exception:
         continue
 
-  # Fallback garantizado con tamaño en píxeles (Pillow >= 10.1)
   try:
     return ImageFont.load_default(size=tamano)
   except TypeError:
     return ImageFont.load_default()
+
+
+def ajustar_fuente_en_sector(
+    draw, texto, ancho_max, tam_max=68, tam_min=34, bold=True
+):
+  texto_limpio = str(texto).strip()
+  for tam in range(tam_max, tam_min - 1, -2):
+    fuente = cargar_fuente(tam, bold=bold)
+    bbox = draw.textbbox((0, 0), texto_limpio, font=fuente)
+    ancho_texto = bbox[2] - bbox[0]
+    if ancho_texto <= ancho_max:
+      return fuente
+  return cargar_fuente(tam_min, bold=bold)
 
 
 # 1. Cargar bases de datos
@@ -107,18 +117,27 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   base_img = Image.open(plantilla_path).convert("RGB")
   draw = ImageDraw.Draw(base_img)
 
-  # Tamaños generosos para lienzo de 1632 x 2586 px
-  font_grado = cargar_fuente(90, bold=True)
-  font_nombre = cargar_fuente(68, bold=True)
+  font_grado = cargar_fuente(155, bold=True)
   font_datos = cargar_fuente(62, bold=True)
 
+  # Ancho máximo del sector del nombre: 1120 px
+  ancho_sector_nombre = 1120
+  font_nombre = ajustar_fuente_en_sector(
+      draw,
+      nombre,
+      ancho_max=ancho_sector_nombre,
+      tam_max=68,
+      tam_min=34,
+      bold=True,
+  )
+
   # Coordenadas calibradas para 1632 x 2586
-  pos_grado = (35, 150)
-  pos_nombre = (950, 880)
-  pos_curp = (640, 2070)
-  pos_nia = (560, 2190)
-  pos_foto = (505, 1065)
-  tam_foto = 810
+  pos_grado = (70, 140)
+  pos_nombre = (816, 1025)
+  pos_curp = (435, 2070)
+  pos_nia = (435, 2295)
+  pos_foto = (400, 1150)
+  tam_foto = 830
 
   # Insertar fotografía con recorte circular limpio
   ruta_foto = os.path.join("fotos", foto_filename)
