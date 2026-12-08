@@ -138,7 +138,7 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   base_img = Image.open(plantilla_path).convert("RGB")
   draw = ImageDraw.Draw(base_img)
 
-  font_grado = cargar_fuente(155, bold=True)
+  font_grado = cargar_fuente(100, bold=True)
   font_datos = cargar_fuente(62, bold=True)
 
   # Ancho máximo del sector del nombre: 1120 px
@@ -153,12 +153,12 @@ def generar_credencial(alumno_row, plantilla_path="plantilla_credencial.jpg"):
   )
 
   # Coordenadas calibradas para 1632 x 2586
-  pos_grado = (70, 140)
-  pos_nombre = (816, 1025)
-  pos_curp = (435, 2070)
-  pos_nia = (435, 2295)
-  pos_foto = (400, 1150)
-  tam_foto = 830
+  pos_grado = (35, 150)
+  pos_nombre = (900, 880)
+  pos_curp = (640, 2070)
+  pos_nia = (560, 2280)
+  pos_foto = (505, 1065)
+  tam_foto = 810
 
   # Insertar fotografía con recorte circular limpio
   ruta_foto = os.path.join("fotos", foto_filename)
